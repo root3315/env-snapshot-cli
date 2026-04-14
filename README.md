@@ -44,13 +44,16 @@ python env_snapshot.py save project-vars --filter PATH,PYTHON,PROJECT
 
 This only saves vars starting with those prefixes.
 
-## Where stuff lives
+## Custom output directory
 
-Snapshots go to `~/.env-snapshots/` by default. Override with `--dir`:
+Snapshots go to `~/.env-snapshots/` by default. Override with `-o` / `--output-dir`:
 
 ```bash
-python env_snapshot.py list --dir /some/other/place
+python env_snapshot.py save my-setup -o ./my-snapshots
+python env_snapshot.py list --output-dir /some/other/place
 ```
+
+The legacy `--dir` flag also works for backward compatibility.
 
 ## Notes
 
