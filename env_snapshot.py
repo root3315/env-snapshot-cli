@@ -224,18 +224,43 @@ def main():
         description="Save and restore environment variable snapshots",
     )
     parser.add_argument(
+        "-o",
+        "--output-dir",
         "--dir",
         type=str,
-        default=str(DEFAULT_SNAPSHOT_DIR),
-        help=f"Snapshot directory (default: {DEFAULT_SNAPSHOT_DIR})",
+        default=None,
+        dest="output_dir",
+        help=f"Custom output directory for snapshots (default: {DEFAULT_SNAPSHOT_DIR})",
     )
 
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
-    subparsers.add_parser("save", help="Save current environment as a snapshot")
-    subparsers.add_parser("list", help="List all saved snapshots")
+    def _add_output_dir_arg(subparser):
+        """Add output dir argument to a subparser."""
+        subparser.add_argument(
+            "-o",
+            "--output-dir",
+            "--dir",
+            type=str,
+            default=None,
+            dest="sub_output_dir",
+            help=f"Custom output directory for snapshots (default: {DEFAULT_SNAPSHOT_DIR})",
+        )
+
+    save_parser = subparsers.add_parser("save", help="Save current environment as a snapshot")
+    _add_output_dir_arg(save_parser)
+    save_parser.add_argument("name", help="Snapshot name")
+    save_parser.add_argument(
+        "--filter",
+        dest="filter_prefix",
+        help="Comma-separated list of prefixes to filter (e.g., PATH,HOME)",
+    )
+
+    list_parser = subparsers.add_parser("list", help="List all saved snapshots")
+    _add_output_dir_arg(list_parser)
 
     restore_parser = subparsers.add_parser("restore", help="Restore environment from snapshot")
+    _add_output_dir_arg(restore_parser)
     restore_parser.add_argument("name", help="Snapshot name")
     restore_parser.add_argument(
         "--mode",
@@ -245,25 +270,21 @@ def main():
     )
 
     delete_parser = subparsers.add_parser("delete", help="Delete a snapshot")
+    _add_output_dir_arg(delete_parser)
     delete_parser.add_argument("name", help="Snapshot name")
 
     show_parser = subparsers.add_parser("show", help="Show snapshot contents")
+    _add_output_dir_arg(show_parser)
     show_parser.add_argument("name", help="Snapshot name")
 
     diff_parser = subparsers.add_parser("diff", help="Compare two snapshots")
+    _add_output_dir_arg(diff_parser)
     diff_parser.add_argument("name1", help="First snapshot name")
     diff_parser.add_argument("name2", help="Second snapshot name")
 
     export_parser = subparsers.add_parser("export", help="Generate export commands from snapshot")
+    _add_output_dir_arg(export_parser)
     export_parser.add_argument("name", help="Snapshot name")
-
-    save_parser = subparsers.add_parser("save", help="Save current environment")
-    save_parser.add_argument("name", help="Snapshot name")
-    save_parser.add_argument(
-        "--filter",
-        dest="filter_prefix",
-        help="Comma-separated list of prefixes to filter (e.g., PATH,HOME)",
-    )
 
     args = parser.parse_args()
 
@@ -271,12 +292,9 @@ def main():
         parser.print_help()
         sys.exit(1)
 
-    directory = Path(args.dir)
+    directory = Path(args.sub_output_dir or args.output_dir or DEFAULT_SNAPSHOT_DIR)
 
     if args.command == "save":
-        if not hasattr(args, "name"):
-            save_parser.print_help()
-            sys.exit(1)
         save_snapshot(args.name, directory, args.filter_prefix)
     elif args.command == "restore":
         restore_snapshot(args.name, directory, args.mode)
